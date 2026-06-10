@@ -1,0 +1,14 @@
+#Criar o banco no mysql local
+CREATE DATABASE IF NOT EXISTS sistema_ajuste
+
+#Caminho
+http://127.0.0.1/importarSped/public/index.php
+
+#ID da Empresa
+Pode colocar qualquer número, eu coloco 001
+
+#CNPJ Teste: 33702028000987
+
+#O arquivo teste está na pasta arquivo_teste
+
+#Está importando apenas nas tabelas que tem esses traços na frente Ex.: __tb150
