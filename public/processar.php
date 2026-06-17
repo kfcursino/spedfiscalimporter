@@ -3,6 +3,7 @@ require_once '../config/conexao.php';
 require_once '../includes/funcoes.php';
 require_once '../src/importarSped.php';
 require_once '../src/exportarPgdas.php';
+require_once '../src/SerproApi.php';
 
 set_time_limit(300);
 ini_set('memory_limit', '512M');
@@ -98,6 +99,36 @@ try {
             $response['dados'] = $pgdas->exportar($pa);
             break;
 
+        case 'serproConsultar':
+            $pa = post('pa');
+            if (empty($pa))   throw new Exception('Período não informado');
+            if (empty($cnpj)) throw new Exception('CNPJ não informado');
+            $serpro = serproFactory();
+            $response['situacao']  = $serpro->consultarSituacao($cnpj, $pa);
+            $response['ambiente']  = $serpro->getAmbiente();
+            break;
+
+        case 'serproTransmitir':
+            $pa = post('pa');
+            if (empty($pa))   throw new Exception('Período não informado');
+            if (empty($cnpj)) throw new Exception('CNPJ não informado');
+            $pgdas   = new ExportarPgdas($conn, $empresaId);
+            $payload = $pgdas->formatarParaSerpro($pa);
+            $serpro  = serproFactory();
+            $response['payload']   = $payload;                               // para auditoria
+            $response['resultado'] = $serpro->transmitirDeclaracao($payload);
+            $response['ambiente']  = $serpro->getAmbiente();
+            break;
+
+        case 'serproCalculo':
+            $pa = post('pa');
+            if (empty($pa))   throw new Exception('Período não informado');
+            if (empty($cnpj)) throw new Exception('CNPJ não informado');
+            $serpro = serproFactory();
+            $response['calculo']  = $serpro->calcularDas($cnpj, $pa);
+            $response['ambiente'] = $serpro->getAmbiente();
+            break;
+
         default:
             throw new Exception('Ação inválida');
     }
@@ -110,4 +141,19 @@ try {
 }
 
 echo json_encode($response);
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function serproFactory(): SerproApi {
+    $cfg = require dirname(__DIR__) . '/config/serpro.php';
+
+    if (empty($cfg['consumer_key']) || empty($cfg['consumer_secret'])) {
+        throw new RuntimeException(
+            'Credenciais SERPRO não configuradas. ' .
+            'Edite config/serpro.php e informe consumer_key e consumer_secret.'
+        );
+    }
+
+    return new SerproApi($cfg['consumer_key'], $cfg['consumer_secret'], $cfg['ambiente']);
+}
 ?>

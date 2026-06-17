@@ -231,6 +231,44 @@ class ExportarPgdas {
         ][$cat] ?? $cat;
     }
 
+    // ── Payload para a API SERPRO PGDAS-D ───────────────────────────────────
+
+    /**
+     * Formata os dados do período no layout esperado pela API SERPRO PGDAS-D.
+     *
+     * Verifique os nomes exatos dos campos na documentação da API:
+     * https://apihub.serpro.gov.br  →  pgdas-d  →  POST /transmissao
+     */
+    public function formatarParaSerpro(string $pa): array {
+        $dados   = $this->exportar($pa);
+        $totais  = $dados['totais'];
+        $ativ    = $dados['porAtividade'];
+        $empresa = $dados['empresa'];
+
+        $cnpj     = preg_replace('/\D/', '', $empresa['cnpj'] ?? '');
+        $paSerpro = substr($pa, 4, 2) . substr($pa, 0, 4); // YYYYMM → MMAAAA
+
+        return [
+            // Identificação
+            'nrCnpj'      => $cnpj,
+            'paDeclaracao' => $paSerpro,
+
+            // Receita bruta total do período
+            'vlReceitaBrutaTotal' => $totais['receitaBrutaTotal'],
+
+            // Receita por atividade (base: CFOP)
+            'vlReceitaBrutaComercio'    => $ativ['comercio'],
+            'vlReceitaBrutaIndustria'   => $ativ['industria'],
+            'vlReceitaBrutaServicos'    => $ativ['servicos'],
+            'vlReceitaBrutaTransporte'  => $ativ['transporte'],
+            'vlReceitaBrutaExportacao'  => $ativ['exportacao'],
+
+            // Deduções
+            'vlReceitaExportacao' => $totais['receitaExportacao'],
+            'vlReceitaST'         => $totais['receitaSt'],
+        ];
+    }
+
     // ── Geração de CSV ───────────────────────────────────────────────────────
 
     public function gerarCsv($pa) {
